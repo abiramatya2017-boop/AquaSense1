@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register — AquaSense</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      display: flex;
+      background: var(--bg-primary);
+    }
+    .auth-left {
+      flex: 1;
+      background: var(--gradient-hero);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; padding: 3rem 2rem;
+      position: relative; overflow: hidden;
+    }
+    .auth-left::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .auth-left .brand {
+      position: relative; z-index: 1;
+      font-size: 1.75rem; font-weight: 900; color: white; margin-bottom: 0.5rem;
+    }
+    .auth-left .brand-icon { font-size: 3.5rem; margin-bottom: 1rem; position: relative; z-index: 1; }
+    .auth-left p { color: rgba(255,255,255,0.75); font-size: 1rem; max-width: 320px; position: relative; z-index: 1; line-height: 1.7; }
+    .steps { margin-top: 2.5rem; display: flex; flex-direction: column; gap: 1rem; position: relative; z-index: 1; }
+    .step-item {
+      display: flex; align-items: center; gap: 0.75rem;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 0.75rem; padding: 0.65rem 1rem;
+      color: white; font-size: 0.875rem;
+    }
+    .step-num {
+      width: 28px; height: 28px;
+      background: rgba(255,255,255,0.25);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; font-weight: 700; flex-shrink: 0;
+    }
+    .auth-right {
+      width: 520px; flex-shrink: 0;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 2.5rem;
+      background: var(--bg-secondary);
+      overflow-y: auto;
+      max-height: 100vh;
+    }
+    .auth-right h1 { font-size: 1.65rem; font-weight: 800; color: var(--text-primary); }
+    .auth-right .subtitle { font-size: 0.9rem; color: var(--text-secondary); margin-top: 0.3rem; margin-bottom: 1.5rem; }
+    .role-tabs {
+      display: flex; gap: 0.4rem;
+      background: var(--bg-hover);
+      border-radius: 0.75rem; padding: 0.3rem;
+      margin-bottom: 1.5rem;
+    }
+    .role-tab {
+      flex: 1; padding: 0.6rem 0.5rem;
+      text-align: center; border-radius: 0.55rem;
+      font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s ease;
+      color: var(--text-secondary);
+      background: transparent; border: none;
+    }
+    .role-tab.active {
+      background: var(--bg-secondary);
+      color: var(--ocean-primary);
+      box-shadow: var(--shadow-sm);
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-full { grid-column: 1/-1; }
+    .reg-form { display: flex; flex-direction: column; gap: 1rem; }
+    .driver-fields { display: none; }
+    .driver-fields.show { display: contents; }
+    .info-note {
+      background: var(--info-bg);
+      border: 1px solid var(--info);
+      border-radius: 0.65rem;
+      padding: 0.75rem 1rem;
+      font-size: 0.82rem;
+      color: var(--info);
+      display: flex; gap: 0.5rem; align-items: flex-start;
+    }
+    @media(max-width:768px) {
+      .auth-left { display: none; }
+      .auth-right { width: 100%; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-left">
+    <div class="brand-icon" style="position:relative;z-index:1">&#128167;</div>
+    <div class="brand">AquaSense</div>
+    <p>Join Kathmandu's smart water management platform for efficient monitoring and tanker booking.</p>
+    <div class="steps">
+      <div class="step-item"><div class="step-num">1</div>Create your account</div>
+      <div class="step-item"><div class="step-num">2</div>Set up your address in Kathmandu</div>
+      <div class="step-item"><div class="step-num">3</div>Start monitoring & booking</div>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <h1>Create Account</h1>
+    <p class="subtitle">Join AquaSense — free for Kathmandu residents</p>
+
+    <div class="role-tabs">
+      <button class="role-tab active" onclick="setRole('resident')" id="tab-resident">&#127968; Resident</button>
+      <button class="role-tab" onclick="setRole('driver')" id="tab-driver">&#128667; Driver</button>
+    </div>
+
+    <div id="register-error" class="alert alert-danger hidden">
+      <span class="alert-icon">&#10060;</span><span id="register-error-msg"></span>
+    </div>
+    <div id="register-success" class="alert alert-success hidden">
+      <span class="alert-icon">&#9989;</span><span id="register-success-msg">Registration successful!</span>
+    </div>
+
+    <form class="reg-form" id="register-form">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Full Name *</label><input type="text" id="name" class="form-control" placeholder="Ram Bahadur" required /></div>
+        <div class="form-group"><label class="form-label">Phone Number *</label><input type="tel" id="phone" class="form-control" placeholder="98XXXXXXXX" required /></div>
+        <div class="form-group form-full"><label class="form-label">Email Address *</label><input type="email" id="email" class="form-control" placeholder="you@example.com" required autocomplete="email" /></div>
+        <div class="form-group"><label class="form-label">Password *</label><input type="password" id="password" class="form-control" placeholder="Min 6 characters" required minlength="6" /></div>
+        <div class="form-group"><label class="form-label">Confirm Password *</label><input type="password" id="confirm-password" class="form-control" placeholder="Repeat password" required /></div>
+
+        <!-- Resident-specific -->
+        <div class="form-group form-full" id="society-field"><label class="form-label">Building / Society Name *</label><input type="text" id="society" class="form-control" placeholder="e.g. Sunrise Apartments, Baluwatar" /></div>
+        <div class="form-group form-full"><label class="form-label">Full Address *</label><input type="text" id="address" class="form-control" placeholder="Street, Area, Kathmandu" /></div>
+        <div class="form-group form-full"><label class="form-label">Area / Ward</label>
+          <select id="ward" class="form-control">
+            <option value="">Select area</option>
+            <option>Baluwatar</option>
+            <option>Lazimpat</option>
+            <option>Thamel</option>
+            <option>Baneshwor</option>
+            <option>Lalitpur — Pulchowk</option>
+            <option>Lalitpur — Patan</option>
+            <option>Bhaktapur</option>
+            <option>Koteshwor</option>
+            <option>Sinamangal</option>
+            <option>Boudha</option>
+            <option>Jorpati</option>
+            <option>Kapan</option>
+            <option>Other</option>
+          </select>
+        </div>
+
+        <!-- Driver-specific -->
+        <div class="form-group driver-fields" id="vehicle-num-field"><label class="form-label">Vehicle Number *</label><input type="text" id="vehicle_number" class="form-control" placeholder="BA-01-KA-1234" /></div>
+        <div class="form-group driver-fields" id="vehicle-cap-field"><label class="form-label">Tank Capacity (kL)</label><input type="number" id="vehicle_capacity_kl" class="form-control" value="10" min="1" max="50" step="0.5" /></div>
+      </div>
+
+      <div id="driver-note" class="info-note hidden">
+        &#8505; Driver accounts require admin approval before you can log in. You'll receive a notification once approved.
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg w-full" id="register-btn">Create Account</button>
+    </form>
+
+    <div style="text-align:center;font-size:0.875rem;color:var(--text-secondary);margin-top:1rem;">
+      Already have an account? <a href="/login.html" style="color:var(--ocean-primary);font-weight:600;">Sign in &rarr;</a>
+    </div>
+    <div class="theme-toggle-wrapper" style="justify-content:center;margin-top:1.5rem;">
+      <span style="font-size:0.85rem">&#9728;</span>
+      <div class="theme-toggle" data-theme-toggle role="button" tabindex="0"></div>
+      <span style="font-size:0.85rem">&#9790;</span>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="/js/app.js"></script>
+<script>
+  let selectedRole = 'resident';
+
+  function setRole(role) {
+    selectedRole = role;
+    document.querySelectorAll('.role-tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + role));
+    const isDriver = role === 'driver';
+    document.querySelectorAll('.driver-fields').forEach(el => el.classList.toggle('show', isDriver));
+    document.getElementById('driver-note').classList.toggle('hidden', !isDriver);
+    document.getElementById('society-field').style.display = isDriver ? 'none' : '';
+  }
+
+  document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('register-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Creating account...';
+
+    const password = document.getElementById('password').value;
+    const confirm = document.getElementById('confirm-password').value;
+
+    if (password !== confirm) {
+      showError('Passwords do not match');
+      btn.disabled = false; btn.innerHTML = 'Create Account';
+      return;
+    }
+
+    const body = {
+      name: document.getElementById('name').value.trim(),
+      email: document.getElementById('email').value.trim(),
+      password,
+      role: selectedRole,
+      phone: document.getElementById('phone').value.trim(),
+      address: document.getElementById('address').value.trim(),
+      ward: document.getElementById('ward').value,
+    };
+
+    if (selectedRole === 'resident') {
+      body.society = document.getElementById('society').value.trim();
+    } else {
+      body.vehicle_number = document.getElementById('vehicle_number').value.trim();
+      body.vehicle_capacity_kl = parseFloat(document.getElementById('vehicle_capacity_kl').value) || 10;
+    }
+
+    try {
+      const data = await API.post('/auth/register', body);
+      document.getElementById('register-error').classList.add('hidden');
+      document.getElementById('register-success-msg').textContent = data.message;
+      document.getElementById('register-success').classList.remove('hidden');
+      Toast.show(data.message, 'success', 5000);
+      if (selectedRole === 'resident') {
+        setTimeout(() => window.location.href = '/login.html?role=resident', 2000);
+      } else {
+        btn.disabled = false; btn.innerHTML = 'Create Account';
+      }
+    } catch (err) {
+      showError(err.message);
+      btn.disabled = false; btn.innerHTML = 'Create Account';
+    }
+  });
+
+  function showError(msg) {
+    document.getElementById('register-error-msg').textContent = msg;
+    document.getElementById('register-error').classList.remove('hidden');
+    Toast.show(msg, 'error');
+  }
+</script>
+</body>
+</html>

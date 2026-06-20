@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Resident Dashboard — AquaSense</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    .booking-form { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .booking-full { grid-column: 1/-1; }
+    .tanker-option-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
+    .tanker-option {
+      border: 2px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.85rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s ease;
+      background: var(--bg-card);
+    }
+    .tanker-option:hover { border-color: var(--ocean-primary); }
+    .tanker-option.selected {
+      border-color: var(--ocean-primary);
+      background: rgba(0, 153, 255, 0.06);
+      box-shadow: 0 0 0 1px var(--ocean-primary);
+    }
+    .tanker-option .size { font-weight: 700; color: var(--text-primary); font-size: 0.9rem; }
+    .tanker-option .price { font-size: 0.82rem; color: var(--ocean-primary); font-weight: 600; }
+    .monitoring-grid { display: grid; grid-template-columns: 1fr 220px; gap: 2rem; }
+    .chart-container { position: relative; height: 250px; }
+    .tracking-map-wrap {
+      border-radius: 0.85rem; overflow: hidden; min-height: 300px;
+      position: relative; border: 1px solid var(--border);
+    }
+    #leaflet-map { height: 300px; width: 100%; background: #0a2a4a; }
+    .map-overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 0.75rem;
+      background: linear-gradient(135deg, rgba(0,46,92,0.92), rgba(0,78,146,0.92));
+      color: rgba(255,255,255,0.8); font-size: 0.9rem; z-index: 1000;
+      border-radius: 0.85rem;
+      transition: opacity 0.4s;
+    }
+    .map-overlay.visible { opacity: 1; }
+    .map-overlay.hidden-overlay { opacity: 0; pointer-events: none; }
+    .map-pulse {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: rgba(0, 153, 255, 0.4);
+      border: 2px solid rgba(0, 153, 255, 0.8);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; animation: pulse-map 2s infinite;
+    }
+    @keyframes pulse-map {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 153, 255, 0.5); }
+      50% { box-shadow: 0 0 0 20px transparent; }
+    }
+    .otp-box {
+      font-size: 2rem; font-weight: 800; letter-spacing: 0.3em;
+      color: var(--ocean-primary); background: var(--bg-hover);
+      border-radius: 0.65rem; padding: 0.75rem 1.5rem;
+      text-align: center; border: 1.5px dashed var(--border-strong);
+      font-family: 'Courier New', monospace;
+    }
+    .otp-digit {
+      display: inline-block; width: 2.2rem; height: 2.8rem;
+      line-height: 2.8rem; text-align: center;
+      background: var(--bg-card);
+      border: 1.5px solid var(--ocean-primary);
+      border-radius: 0.5rem; margin: 0 0.15rem;
+      font-size: 1.5rem; font-weight: 800;
+      color: var(--ocean-primary);
+      box-shadow: 0 0 12px rgba(0, 153, 255, 0.2);
+    }
+    .alert-section {
+      padding: 1rem 1.25rem;
+      border-radius: 0.75rem;
+      margin-bottom: 1.5rem;
+      display: none;
+    }
+    .alert-section.visible { display: flex; }
+    @media(max-width:900px) {
+      .monitoring-grid { grid-template-columns: 1fr; }
+      .booking-form { grid-template-columns: 1fr; }
+    }
+    @media(max-width:600px) {
+      .tanker-option-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="dash-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span style="font-size:1.5rem">&#128167;</span>
+      <div>
+        AquaSense
+        <span>Resident Portal</span>
+      </div>
+    </div>
+    <div class="sidebar-section-title">Menu</div>
+    <button class="nav-item active" data-section="sec-overview"><span class="nav-icon">&#127968;</span> Overview</button>
+    <button class="nav-item" data-section="sec-monitor"><span class="nav-icon">&#128167;</span> Water Monitor</button>
+    <button class="nav-item" data-section="sec-book"><span class="nav-icon">&#128451;</span> Book Tanker</button>
+    <button class="nav-item" data-section="sec-orders"><span class="nav-icon">&#128230;</span> My Bookings</button>
+    <button class="nav-item" data-section="sec-track"><span class="nav-icon">&#128664;</span> Track Delivery</button>
+    <button class="nav-item" data-section="sec-grievance"><span class="nav-icon">&#128172;</span> Grievances</button>
+    <button class="nav-item" data-section="sec-notifications"><span class="nav-icon">&#128276;</span> Notifications</button>
+
+    <div class="sidebar-bottom">
+      <div class="theme-toggle-wrapper" style="padding: 0 0.85rem; margin-bottom: 0.75rem;">
+        <span style="font-size:0.85rem">&#9728;</span>
+        <div class="theme-toggle" data-theme-toggle role="button" tabindex="0"></div>
+        <span style="font-size:0.85rem">&#9790;</span>
+      </div>
+      <button class="nav-item" data-logout><span class="nav-icon">&#128682;</span> Logout</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="dash-main">
+    <!-- Topbar -->
+    <div class="dash-topbar">
+      <div>
+        <div class="dash-title" id="page-title">Overview</div>
+        <div class="dash-subtitle" id="user-greeting">Welcome back</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:1rem;">
+        <div class="avatar" id="user-avatar">R</div>
+      </div>
+    </div>
+
+    <div class="dash-content">
+      <!-- Crisis Banner -->
+      <div id="crisis-banner" class="alert alert-warning hidden" style="margin-bottom:1.5rem;">
+        <span class="alert-icon">&#9888;</span>
+        <span id="crisis-msg">Crisis Mode is active. Weekly booking quota applies.</span>
+      </div>
+
+      <!-- OVERVIEW SECTION -->
+      <section id="sec-overview" class="section active">
+        <div class="grid-4" style="margin-bottom:1.5rem;" id="resident-stats">
+          <div class="stat-card">
+            <div class="stat-icon">&#128230;</div>
+            <div class="stat-value" id="stat-total">—</div>
+            <div class="stat-label">Total Bookings</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">&#9203;</div>
+            <div class="stat-value" id="stat-pending">—</div>
+            <div class="stat-label">Pending</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">&#9989;</div>
+            <div class="stat-value" id="stat-delivered">—</div>
+            <div class="stat-label">Delivered</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">&#128179;</div>
+            <div class="stat-value" id="stat-spent">—</div>
+            <div class="stat-label">Total Spent</div>
+          </div>
+        </div>
+
+        <!-- Quick Water Level Card -->
+        <div class="grid-2" style="margin-bottom:1.5rem;">
+          <div class="card">
+            <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">&#128167; Current Water Level</h3>
+            <div style="display:flex;align-items:center;gap:1.5rem;">
+              <div class="tank-container" style="max-width:120px">
+                <div class="tank-body" style="height:140px">
+                  <div class="tank-water" id="overview-tank-water" style="height:78%"></div>
+                  <div class="tank-level-text" id="overview-tank-text" style="font-size:1.2rem">78%</div>
+                </div>
+              </div>
+              <div style="flex:1">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+                  <div><div style="font-size:0.72rem;color:var(--text-muted)">LEVEL</div><div style="font-size:1.25rem;font-weight:700;color:var(--text-primary)" id="overview-level">78%</div></div>
+                  <div><div style="font-size:0.72rem;color:var(--text-muted)">VOLUME</div><div style="font-size:1.25rem;font-weight:700;color:var(--text-primary)" id="overview-volume">7,800 L</div></div>
+                  <div><div style="font-size:0.72rem;color:var(--text-muted)">DAILY USE</div><div style="font-size:1.25rem;font-weight:700;color:var(--text-primary)" id="overview-daily">450 L</div></div>
+                  <div><div style="font-size:0.72rem;color:var(--text-muted)">DAYS LEFT</div><div style="font-size:1.25rem;font-weight:700;color:var(--text-primary)" id="overview-days">17</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">&#128197; Quick Actions</h3>
+            <div style="display:flex;flex-direction:column;gap:0.75rem;">
+              <button class="btn btn-primary" onclick="switchSection('sec-monitor')">&#128167; View Full Monitor</button>
+              <button class="btn btn-outline" onclick="switchSection('sec-book')">&#128451; Book Tanker</button>
+              <button class="btn btn-outline" onclick="switchSection('sec-orders')">&#128230; View Bookings</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Bookings -->
+        <div class="card">
+          <div class="section-header" style="display:flex;align-items:center;justify-content:space-between;">
+            <h2 style="font-size:1.1rem;font-weight:700;">Recent Bookings</h2>
+            <button class="btn btn-primary btn-sm" onclick="switchSection('sec-book')">+ New Booking</button>
+          </div>
+          <div class="table-wrapper" id="recent-bookings-table">
+            <div class="empty-state">
+              <div class="empty-icon">&#128230;</div>
+              <p>No bookings yet. Book your first tanker!</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WATER MONITORING SECTION -->
+      <section id="sec-monitor" class="section">
+        <div class="section-header">
+          <h2 style="font-size:1.2rem;font-weight:700;">&#128167; Water Tank Monitor</h2>
+          <p style="color:var(--text-secondary);font-size:0.875rem;margin-top:0.25rem;">Real-time water level monitoring with usage analytics</p>
+        </div>
+
+        <!-- Water Alert -->
+        <div id="water-alert" class="alert-section" style="display:none;"></div>
+
+        <div class="monitoring-grid" style="margin-bottom:1.5rem;">
+          <div class="card">
+            <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">Tank Status</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem;">
+              <div class="stat-card card-sm" style="padding:1rem">
+                <div style="font-size:0.72rem;color:var(--text-muted)">WATER LEVEL</div>
+                <div style="font-size:1.75rem;font-weight:800;color:var(--ocean-primary)" id="water-level">—</div>
+                <div class="progress" style="margin-top:0.5rem">
+                  <div class="progress-bar" id="water-progress-bar" style="width:0%"></div>
+                </div>
+              </div>
+              <div class="stat-card card-sm" style="padding:1rem">
+                <div style="font-size:0.72rem;color:var(--text-muted)">TANK CAPACITY</div>
+                <div style="font-size:1.75rem;font-weight:800;color:var(--text-primary)" id="water-capacity">10,000 L</div>
+              </div>
+              <div class="stat-card card-sm" style="padding:1rem">
+                <div style="font-size:0.72rem;color:var(--text-muted)">CURRENT VOLUME</div>
+                <div style="font-size:1.75rem;font-weight:800;color:var(--text-primary)" id="water-volume">—</div>
+              </div>
+              <div class="stat-card card-sm" style="padding:1rem">
+                <div style="font-size:0.72rem;color:var(--text-muted)">DAILY CONSUMPTION</div>
+                <div style="font-size:1.75rem;font-weight:800;color:var(--text-primary)" id="water-daily">—</div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem;background:var(--bg-primary);border-radius:0.65rem;">
+              <span style="font-size:0.85rem;color:var(--text-secondary)">&#9200; Last Updated: <span id="water-updated">—</span></span>
+              <span style="font-size:0.85rem;color:var(--text-secondary)">&#128467; Days Remaining: <strong id="water-days-left" style="color:var(--ocean-primary)">—</strong></span>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+            <div class="tank-container">
+              <div class="tank-body">
+                <div class="tank-water" id="tank-water" style="height:78%"></div>
+                <div class="tank-level-text" id="tank-level-text">78%</div>
+              </div>
+              <div class="tank-marks">
+                <span>100%</span>
+                <span>75%</span>
+                <span>50%</span>
+                <span>25%</span>
+                <span>0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analytics Charts -->
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">&#128202; Weekly Consumption</h3>
+            <div class="chart-container">
+              <canvas id="weeklyChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">&#128200; Monthly Usage Trend</h3>
+            <div class="chart-container">
+              <canvas id="monthlyChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOOK TANKER SECTION -->
+      <section id="sec-book" class="section">
+        <div class="section-header">
+          <h2 style="font-size:1.2rem;font-weight:700;">&#128451; Book a Water Tanker</h2>
+          <p style="color:var(--text-secondary);font-size:0.875rem;margin-top:0.25rem;">Select tanker size, schedule delivery, and pay securely</p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="font-size:1rem;font-weight:700;margin-bottom:1.25rem;">Booking Details</h3>
+            <form id="booking-form" class="booking-form">
+              <div class="form-group booking-full"><label class="form-label">Select Tanker Size</label>
+                <div class="tanker-option-grid">
+                  <div class="tanker-option" data-kl="1" data-price="500" onclick="selectTanker(this)">
+                    <div class="size">1,000 Liters</div>
+                    <div class="price">Rs. 500</div>
+                  </div>
+                  <div class="tanker-option" data-kl="2" data-price="1000" onclick="selectTanker(this)">
+                    <div class="size">2,000 Liters</div>
+                    <div class="price">Rs. 1,000</div>
+                  </div>
+                  <div class="tanker-option selected" data-kl="5" data-price="2000" onclick="selectTanker(this)">
+                    <div class="size">5,000 Liters</div>
+                    <div class="price">Rs. 2,000</div>
+                  </div>
+                  <div class="tanker-option" data-kl="10" data-price="3500" onclick="selectTanker(this)">
+                    <div class="size">10,000 Liters</div>
+                    <div class="price">Rs. 3,500</div>
+                  </div>
+                </div>
+                <input type="hidden" id="book-qty" value="5" />
+                <input type="hidden" id="book-amount" value="2000" />
+              </div>
+              <div class="form-group"><label class="form-label">Payment Method</label>
+                <select id="book-payment" class="form-control">
+                  <option value="esewa">eSewa</option>
+                  <option value="khalti">Khalti</option>
+                  <option value="cash">Cash on Delivery</option>
+                </select>
+              </div>
+              <div class="form-group"><label class="form-label">Preferred Date</label>
+                <input type="date" id="book-date" class="form-control" />
+              </div>
+              <div class="form-group"><label class="form-label">Preferred Time</label>
+                <select id="book-time" class="form-control">
+                  <option value="">Any time</option>
+                  <option>Morning (6 AM - 10 AM)</option>
+                  <option>Afternoon (10 AM - 2 PM)</option>
+                  <option>Evening (2 PM - 6 PM)</option>
+                </select>
+              </div>
+              <div class="form-group booking-full"><label class="form-label">Notes (optional)</label>
+                <textarea id="book-notes" class="form-control" placeholder="e.g. Landmark, gate code, special instructions..."></textarea>
+              </div>
+              <div class="booking-full">
+                <button type="submit" class="btn btn-primary w-full btn-lg" id="book-btn">&#128451; Confirm Booking</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">Booking Summary</h3>
+            <div class="stat-card card-gradient" style="margin-bottom:1rem;">
+              <div class="stat-icon">&#128167;</div>
+              <div class="stat-value" id="summary-size">5,000 Liters</div>
+              <div class="stat-label">Selected Tanker</div>
+            </div>
+            <div class="stat-card card-gradient" style="margin-bottom:1rem;">
+              <div class="stat-icon">&#128179;</div>
+              <div class="stat-value" id="summary-price">Rs. 2,000</div>
+              <div class="stat-label">Total Amount</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.65rem;font-size:0.875rem;color:var(--text-secondary);">
+              <div>&#9989; Auto-assigned to nearest driver</div>
+              <div>&#9989; OTP delivery verification</div>
+              <div>&#9989; Digital invoice generated</div>
+              <div>&#9989; Track delivery in real-time</div>
+            </div>
+            <div class="quota-bar" id="quota-info" style="margin-top:1.25rem;">
+              <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-secondary);margin-bottom:0.4rem;">
+                <span>Weekly quota</span><span id="quota-fraction">—</span>
+              </div>
+              <div class="progress"><div class="progress-bar" id="quota-progress" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MY ORDERS SECTION -->
+      <section id="sec-orders" class="section">
+        <div class="section-header" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+          <h2 style="font-size:1.2rem;font-weight:700;">&#128230; My Bookings</h2>
+          <button class="btn btn-outline btn-sm" onclick="loadBookings()">&#8635; Refresh</button>
+        </div>
+        <div class="card">
+          <div class="table-wrapper" id="orders-table">
+            <div class="empty-state">
+              <div class="empty-icon">&#128230;</div>
+              <p>No bookings yet</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRACK DELIVERY SECTION -->
+      <section id="sec-track" class="section">
+        <div class="section-header" style="display:flex;align-items:center;justify-content:space-between;">
+          <h2 style="font-size:1.2rem;font-weight:700;">&#128664; Track Your Delivery</h2>
+          <button class="btn btn-outline btn-sm" id="stop-track-btn" onclick="stopTracking()" style="display:none;">&#9209; Stop Tracking</button>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="font-size:1rem;font-weight:600;margin-bottom:1rem;">Live Driver Location</h3>
+            <div class="tracking-map-wrap">
+              <div id="leaflet-map"></div>
+              <div class="map-overlay visible" id="map-overlay">
+                <div class="map-pulse">&#128667;</div>
+                <span id="track-status-text">No active delivery selected</span>
+              </div>
+            </div>
+            <div id="track-details" style="margin-top:1rem;display:flex;flex-direction:column;gap:0.55rem;font-size:0.875rem;color:var(--text-secondary);">
+              <div>Select an en-route booking from <strong>My Bookings</strong> and click &#128664; Track.</div>
+            </div>
+          </div>
+          <div id="track-otp-card" class="card">
+            <h3 style="font-size:1rem;font-weight:600;margin-bottom:1rem;">&#128273; Delivery OTP</h3>
+            <p style="font-size:0.875rem;color:var(--text-secondary);margin-bottom:1.25rem;">Show this OTP to the driver to confirm delivery:</p>
+            <div id="track-otp-digits" style="display:flex;justify-content:center;gap:0.3rem;flex-wrap:wrap;"></div>
+            <p style="font-size:0.78rem;color:var(--text-muted);margin-top:1rem;text-align:center;">&#128274; Keep this confidential. Share <em>only</em> when water is delivered.</p>
+            <div id="track-booking-info" style="margin-top:1rem;padding:0.85rem;background:var(--bg-hover);border-radius:0.65rem;font-size:0.82rem;display:none;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- GRIEVANCE SECTION -->
+      <section id="sec-grievance" class="section">
+        <div class="section-header">
+          <h2 style="font-size:1.2rem;font-weight:700;">&#128172; Raise a Grievance</h2>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="font-size:1rem;font-weight:600;margin-bottom:1.25rem;">Submit Complaint</h3>
+            <div id="grievance-error" class="alert alert-danger hidden"><span>&#10060;</span> <span id="grievance-error-msg"></span></div>
+            <form id="grievance-form" style="display:flex;flex-direction:column;gap:1rem;">
+              <div class="form-group"><label class="form-label">Complaint Type</label>
+                <select id="gtype" class="form-control">
+                  <option value="delayed_delivery">Delayed Delivery</option>
+                  <option value="poor_quality">Poor Water Quality</option>
+                  <option value="overcharging">Overcharging</option>
+                  <option value="driver_behaviour">Driver Behaviour</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="form-group"><label class="form-label">Related Booking ID (optional)</label>
+                <input type="text" id="gbookingid" class="form-control" placeholder="e.g. booking-uuid" />
+              </div>
+              <div class="form-group"><label class="form-label">Description *</label>
+                <textarea id="gdesc" class="form-control" rows="4" placeholder="Describe your issue in detail..." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary" id="grievance-btn">Submit Grievance</button>
+            </form>
+          </div>
+          <div class="card">
+            <h3 style="font-size:1rem;font-weight:600;margin-bottom:1rem;">My Grievances</h3>
+            <div id="grievance-list">
+              <div class="empty-state">
+                <div class="empty-icon">&#128172;</div>
+                <p>No grievances submitted</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- NOTIFICATIONS SECTION -->
+      <section id="sec-notifications" class="section">
+        <div class="section-header">
+          <h2 style="font-size:1.2rem;font-weight:700;">&#128276; Notifications</h2>
+        </div>
+        <div class="card">
+          <div id="notifications-list">
+            <div class="empty-state">
+              <div class="empty-icon">&#128276;</div>
+              <p>No notifications</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="toast-container"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  // Auth guard
+  if (!Auth.requireAuth('resident')) { }
+
+  const user = Auth.getUser();
+  if (user) {
+    document.getElementById('user-greeting').textContent = `Welcome, ${user.name} — ${user.society || 'Resident'}`;
+    document.getElementById('user-avatar').textContent = user.name.charAt(0).toUpperCase();
+  }
+
+  // Navigation
+  document.querySelectorAll('.nav-item[data-section]').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(item.dataset.section);
+      if (target) target.classList.add('active');
+      if (item.dataset.section === 'sec-orders') loadBookings();
+      if (item.dataset.section === 'sec-overview') { loadOverview(); }
+      if (item.dataset.section === 'sec-grievance') loadGrievances();
+      if (item.dataset.section === 'sec-notifications') loadNotifications();
+    });
+  });
+
+  function switchSection(id) {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.toggle('active', i.dataset.section === id));
+    document.querySelectorAll('.section').forEach(s => { s.classList.toggle('active', s.id === id); });
+    if (id === 'sec-orders') loadBookings();
+    if (id === 'sec-overview') loadOverview();
+  }
+
+  // Tanker selection
+  function selectTanker(el) {
+    document.querySelectorAll('.tanker-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('book-qty').value = el.dataset.kl;
+    document.getElementById('book-amount').value = el.dataset.price;
+    document.getElementById('summary-size').textContent = parseInt(el.dataset.kl).toLocaleString() + ',000 Liters';
+    document.getElementById('summary-price').textContent = 'Rs. ' + parseInt(el.dataset.price).toLocaleString();
+  }
+
+  // Set default date to tomorrow
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  document.getElementById('book-date').valueAsDate = tomorrow;
+
+  async function loadOverview() {
+    try {
+      const bookings = await API.get('/resident/bookings', true);
+      const total = bookings.length;
+      const pending = bookings.filter(b => ['pending', 'assigned', 'en_route'].includes(b.status)).length;
+      const delivered = bookings.filter(b => b.status === 'delivered').length;
+      const spent = bookings.filter(b => b.status === 'delivered').reduce((s, b) => s + (b.amount || 0), 0);
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-pending').textContent = pending;
+      document.getElementById('stat-delivered').textContent = delivered;
+      document.getElementById('stat-spent').textContent = formatCurrency(spent);
+
+      const recent = bookings.slice(0, 5);
+      renderBookingsTable('recent-bookings-table', recent, true);
+
+      // Update overview tank
+      const waterData = WaterTankSimulator.getSimulatedLevel();
+      const ow = document.getElementById('overview-tank-water');
+      const ot = document.getElementById('overview-tank-text');
+      if (ow) ow.style.height = waterData.level + '%';
+      if (ot) ot.textContent = waterData.level + '%';
+      document.getElementById('overview-level').textContent = waterData.level + '%';
+      document.getElementById('overview-volume').textContent = waterData.currentVolume.toLocaleString() + ' L';
+      document.getElementById('overview-daily').textContent = waterData.dailyUsage + ' L';
+      document.getElementById('overview-days').textContent = waterData.daysRemaining;
+    } catch (e) { Toast.show(e.message, 'error'); }
+  }
+
+  async function loadBookings() {
+    try {
+      const bookings = await API.get('/resident/bookings', true);
+      renderBookingsTable('orders-table', bookings, false);
+    } catch (e) { Toast.show(e.message, 'error'); }
+  }
+
+  function renderBookingsTable(containerId, bookings, mini) {
+    const el = document.getElementById(containerId);
+    if (!bookings.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128230;</div><p>No bookings yet</p></div>'; return; }
+    el.innerHTML = `<table>
+      <thead><tr><th>Invoice</th><th>Date</th><th>Quantity</th><th>Status</th><th>Driver</th><th>Amount</th>${mini ? '' : '<th>Action</th>'}</tr></thead>
+      <tbody>${bookings.map(b => `
+        <tr>
+          <td style="font-weight:600;font-size:0.8rem;color:var(--ocean-primary)">${b.invoice_no || '—'}</td>
+          <td style="font-size:0.82rem">${formatDate(b.created_at)}</td>
+          <td>${b.quantity_kl} kL</td>
+          <td>${getStatusBadge(b.status)}</td>
+          <td style="font-size:0.82rem">${b.driver_name || '<span style="color:var(--text-muted)">Awaiting</span>'}</td>
+          <td>${formatCurrency(b.amount)}</td>
+          ${mini ? '' : `<td>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+              ${b.status === 'en_route' ? `
+                <button class="btn btn-outline btn-sm" onclick="showTrack('${b.id}','${b.otp}','${b.driver_name || ''}','${b.status}')">&#128664; Track</button>
+                <button class="btn btn-success btn-sm" onclick="confirmDelivery('${b.id}')">&#9989; Confirm</button>
+              ` : ''}
+              ${['pending', 'assigned'].includes(b.status) ? `<button class="btn btn-danger btn-sm" onclick="cancelBooking('${b.id}')">Cancel</button>` : ''}
+            </div>
+          </td>`}
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+  }
+
+  // GPS Tracking
+  let trackInterval = null, leafletMap = null, driverMarker = null, activeTrackId = null;
+
+  function renderOTPDigits(otp) {
+    const container = document.getElementById('track-otp-digits');
+    if (!otp || otp === '') {
+      container.innerHTML = '<div style="font-size:0.9rem;color:var(--text-muted);text-align:center;">OTP will appear when delivery starts</div>';
+      return;
+    }
+    container.innerHTML = otp.toString().split('').map(d => `<span class="otp-digit">${d}</span>`).join('');
+  }
+
+  function showTrack(id, otp, driver, status) {
+    switchSection('sec-track');
+    activeTrackId = id;
+    renderOTPDigits(otp);
+    const info = document.getElementById('track-booking-info');
+    info.style.display = 'block';
+    info.innerHTML = `<div style="display:grid;grid-template-columns:auto 1fr;gap:0.4rem 0.75rem;">
+      <span style="color:var(--text-muted)">Booking:</span><span style="font-weight:600;color:var(--ocean-primary);font-size:0.8rem">${id}</span>
+      <span style="color:var(--text-muted)">Driver:</span><span>${driver || 'Assigned'}</span>
+      <span style="color:var(--text-muted)">Status:</span><span>&#128667; En Route</span>
+    </div>`;
+    initMap();
+    document.getElementById('stop-track-btn').style.display = '';
+    clearInterval(trackInterval);
+    pollDriverLocation();
+    trackInterval = setInterval(pollDriverLocation, 5000);
+  }
+
+  function initMap() {
+    if (leafletMap) { leafletMap.invalidateSize(); return; }
+    leafletMap = L.map('leaflet-map', { zoomControl: true }).setView([27.7172, 85.3240], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      maxZoom: 19
+    }).addTo(leafletMap);
+  }
+
+  const truckIcon = L.divIcon({
+    html: '<div style="font-size:2rem;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.5))">&#128667;</div>',
+    iconSize: [40, 40], iconAnchor: [20, 20], className: ''
+  });
+
+  async function pollDriverLocation() {
+    if (!activeTrackId) return;
+    try {
+      const data = await API.get('/resident/bookings/' + activeTrackId + '/location', true);
+      document.getElementById('track-status-text').textContent =
+        data.status === 'delivered' ? '&#9989; Delivery complete!' :
+        data.driver_lat ? `&#128667; Driver is on the way — ${data.driver_name || 'Driver'}` : '&#9203; Waiting for driver GPS...';
+
+      if (data.status === 'delivered') {
+        stopTracking();
+        Toast.show('Delivery complete!', 'success');
+        loadBookings(); loadOverview();
+        return;
+      }
+      if (data.driver_lat && data.driver_lng) {
+        document.getElementById('map-overlay').classList.remove('visible');
+        document.getElementById('map-overlay').classList.add('hidden-overlay');
+        const lat = parseFloat(data.driver_lat), lng = parseFloat(data.driver_lng);
+        if (!driverMarker) {
+          driverMarker = L.marker([lat, lng], { icon: truckIcon }).addTo(leafletMap);
+          driverMarker.bindPopup(`&#128667; ${data.driver_name || 'Driver'}<br>${data.vehicle_number || ''}`).openPopup();
+          leafletMap.setView([lat, lng], 15, { animate: true });
+        } else {
+          driverMarker.setLatLng([lat, lng]);
+          leafletMap.panTo([lat, lng], { animate: true, duration: 1 });
+        }
+      } else {
+        document.getElementById('map-overlay').classList.add('visible');
+        document.getElementById('map-overlay').classList.remove('hidden-overlay');
+      }
+      document.getElementById('track-details').innerHTML = `
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:0.35rem 0.75rem;">
+          <span style="color:var(--text-muted)">&#127758; GPS:</span><span>${data.driver_lat ? `${parseFloat(data.driver_lat).toFixed(5)}, ${parseFloat(data.driver_lng).toFixed(5)}` : '— not yet broadcast'}</span>
+          <span style="color:var(--text-muted)">&#128667; Driver:</span><span>${data.driver_name || '—'}</span>
+          <span style="color:var(--text-muted)">&#128663; Vehicle:</span><span>${data.vehicle_number || '—'}</span>
+        </div>`;
+    } catch (e) { }
+  }
+
+  function stopTracking() {
+    clearInterval(trackInterval); trackInterval = null; activeTrackId = null;
+    document.getElementById('stop-track-btn').style.display = 'none';
+    document.getElementById('track-status-text').textContent = 'No active delivery selected';
+    document.getElementById('track-details').innerHTML = '<div>Select an en-route booking from <strong>My Bookings</strong> and click &#128664; Track.</div>';
+    document.getElementById('map-overlay').classList.add('visible');
+    document.getElementById('map-overlay').classList.remove('hidden-overlay');
+    if (driverMarker && leafletMap) { leafletMap.removeLayer(driverMarker); driverMarker = null; }
+    renderOTPDigits('');
+    document.getElementById('track-booking-info').style.display = 'none';
+  }
+
+  async function confirmDelivery(id) {
+    if (!confirm('Are you sure the water has been delivered correctly?')) return;
+    try {
+      await API.patch('/resident/bookings/' + id + '/confirm', {}, true);
+      Toast.show('Delivery confirmed! Thank you.', 'success');
+      loadBookings(); loadOverview();
+    } catch (e) { Toast.show(e.message, 'error'); }
+  }
+
+  async function cancelBooking(id) {
+    if (!confirm('Cancel this booking?')) return;
+    try {
+      await API.patch('/resident/bookings/' + id + '/cancel', {}, true);
+      Toast.show('Booking cancelled', 'success');
+      loadBookings();
+    } catch (e) { Toast.show(e.message, 'error'); }
+  }
+
+  async function loadQuota() {
+    try {
+      const q = await API.get('/resident/quota', true);
+      if (q.crisisMode) {
+        document.getElementById('crisis-banner').classList.remove('hidden');
+        document.getElementById('crisis-msg').textContent = `&#9888; Crisis Mode: Water shortage period. Weekly limit — ${q.used}/${q.quota} tankers booked.`;
+        const pct = Math.min(100, Math.round((q.used / q.quota) * 100));
+        document.getElementById('quota-fraction').textContent = `${q.used} / ${q.quota} booked`;
+        document.getElementById('quota-progress').style.width = pct + '%';
+        document.getElementById('quota-progress').style.background = pct >= 80 ? 'linear-gradient(90deg,var(--danger),#dc2626)' : '';
+      } else {
+        document.getElementById('quota-fraction').textContent = 'No limit (normal mode)';
+        document.getElementById('quota-progress').style.width = '0%';
+      }
+    } catch (e) { }
+  }
+
+  async function loadGrievances() {
+    try {
+      const grievances = await API.get('/resident/grievances', true);
+      const el = document.getElementById('grievance-list');
+      if (!grievances.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128172;</div><p>No grievances submitted</p></div>'; return; }
+      el.innerHTML = grievances.map(g => `
+        <div style="padding:0.85rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;">
+          <div><div style="font-weight:600;font-size:0.875rem;">${g.type.replace('_', ' ')}</div><div style="font-size:0.8rem;color:var(--text-secondary);margin-top:0.2rem">${g.description.substring(0, 80)}...</div><div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.3rem">${formatDate(g.created_at)}</div></div>
+          ${getStatusBadge(g.status)}
+        </div>`).join('');
+    } catch (e) { }
+  }
+
+  async function loadNotifications() {
+    try {
+      const notes = await API.get('/resident/notifications', true);
+      const el = document.getElementById('notifications-list');
+      if (!notes.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128276;</div><p>No notifications</p></div>'; return; }
+      el.innerHTML = notes.map(n => `
+        <div style="padding:0.85rem;border-bottom:1px solid var(--border);display:flex;gap:0.75rem;${n.is_read ? 'opacity:0.7' : ''}">
+          <div style="font-size:1.3rem">${n.is_read ? '&#128276;' : '&#128308;'}</div>
+          <div><div style="font-size:0.875rem;${n.is_read ? '' : 'font-weight:600'}">${n.message}</div><div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.2rem">${formatDate(n.created_at)}</div></div>
+        </div>`).join('');
+    } catch (e) { }
+  }
+
+  // Booking form
+  document.getElementById('booking-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('book-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Booking...';
+    try {
+      const timeVal = document.getElementById('book-time').value;
+      const dateVal = document.getElementById('book-date').value;
+      let scheduled = null;
+      if (dateVal) {
+        scheduled = dateVal + (timeVal ? 'T' + timeVal : 'T09:00');
+      }
+      const data = await API.post('/resident/bookings', {
+        quantity_kl: parseFloat(document.getElementById('book-qty').value),
+        payment_method: document.getElementById('book-payment').value,
+        scheduled_at: scheduled,
+        notes: document.getElementById('book-notes').value
+      }, true);
+      Toast.show(`&#9989; ${data.message} | Invoice: ${data.invoiceNo}`, 'success', 6000);
+      if (data.crisisWarning) Toast.show(data.crisisWarning, 'warning', 6000);
+      loadOverview(); loadQuota();
+      document.getElementById('booking-form').reset();
+      // Reset date to tomorrow
+      document.getElementById('book-date').valueAsDate = tomorrow;
+      // Reset tanker selection
+      document.querySelectorAll('.tanker-option').forEach(o => o.classList.remove('selected'));
+      document.querySelector('[data-kl="5"]').classList.add('selected');
+    } catch (e) {
+      Toast.show(e.message, 'error');
+    }
+    btn.disabled = false;
+    btn.innerHTML = '&#128451; Confirm Booking';
+  });
+
+  // Grievance form
+  document.getElementById('grievance-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('grievance-btn');
+    btn.disabled = true;
+    try {
+      await API.post('/resident/grievances', {
+        type: document.getElementById('gtype').value,
+        booking_id: document.getElementById('gbookingid').value || null,
+        description: document.getElementById('gdesc').value
+      }, true);
+      Toast.show('Grievance submitted successfully', 'success');
+      document.getElementById('grievance-form').reset();
+      loadGrievances();
+    } catch (e) { Toast.show(e.message, 'error'); }
+    btn.disabled = false;
+  });
+
+  // Init
+  loadOverview();
+  loadQuota();
+  // Init charts after page load
+  setTimeout(() => {
+    initWeeklyChart();
+    initMonthlyChart();
+    // Start water simulator
+    WaterTankSimulator.init();
+  }, 300);
+</script>
+</body>
+</html>

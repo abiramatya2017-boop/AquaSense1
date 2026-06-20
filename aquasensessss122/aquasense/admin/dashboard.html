@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard — AquaSense</title>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    .chart-container { position: relative; height: 250px; }
+    .crisis-toggle { display: flex; align-items: center; gap: 1rem; padding: 1rem; background: var(--warning-bg); border-radius: 0.75rem; border: 1px solid var(--warning); }
+    .crisis-toggle.active { background: var(--danger-bg); border-color: var(--danger); }
+    .filter-bar { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .filter-bar select, .filter-bar input { padding: 0.5rem 0.75rem; border-radius: 0.5rem; border: 1px solid var(--border); background: var(--bg-secondary); font-size: 0.85rem; }
+    .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 1.25rem; }
+    .tab { padding: 0.65rem 1.25rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s ease; background: none; color: var(--text-secondary); }
+    .tab.active { color: var(--ocean-primary); border-bottom-color: var(--ocean-primary); }
+    .tab:hover { color: var(--ocean-primary); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .heatmap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.75rem; }
+    .heatmap-card { padding: 1rem; border-radius: 0.75rem; border: 1px solid var(--border); text-align: center; }
+    .heatmap-card .ward-name { font-weight: 700; font-size: 0.85rem; margin-bottom: 0.5rem; }
+    .heatmap-card .ward-stat { font-size: 0.78rem; color: var(--text-secondary); }
+    @media(max-width:768px) {
+      .filter-bar { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<div class="dash-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span style="font-size:1.5rem">&#128167;</span>
+      <div>
+        AquaSense
+        <span>Admin Portal</span>
+      </div>
+    </div>
+    <div class="sidebar-section-title">Menu</div>
+    <button class="nav-item active" data-section="sec-dashboard"><span class="nav-icon">&#127968;</span> Dashboard</button>
+    <button class="nav-item" data-section="sec-bookings"><span class="nav-icon">&#128230;</span> All Bookings</button>
+    <button class="nav-item" data-section="sec-users"><span class="nav-icon">&#128101;</span> Users</button>
+    <button class="nav-item" data-section="sec-drivers"><span class="nav-icon">&#128667;</span> Drivers</button>
+    <button class="nav-item" data-section="sec-grievances"><span class="nav-icon">&#128172;</span> Grievances</button>
+    <button class="nav-item" data-section="sec-analytics"><span class="nav-icon">&#128202;</span> Analytics</button>
+    <div class="sidebar-bottom">
+      <div class="theme-toggle-wrapper" style="padding: 0 0.85rem; margin-bottom: 0.75rem;">
+        <span style="font-size:0.85rem">&#9728;</span>
+        <div class="theme-toggle" data-theme-toggle role="button" tabindex="0"></div>
+        <span style="font-size:0.85rem">&#9790;</span>
+      </div>
+      <button class="nav-item" data-logout><span class="nav-icon">&#128682;</span> Logout</button>
+    </div>
+  </aside>
+
+  <main class="dash-main">
+    <div class="dash-topbar">
+      <div>
+        <div class="dash-title">Admin Dashboard</div>
+        <div class="dash-subtitle">AquaSense System Administration</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:1rem;">
+        <div class="avatar" style="background:linear-gradient(135deg,var(--warning),#d97706)">A</div>
+      </div>
+    </div>
+
+    <div class="dash-content">
+      <!-- DASHBOARD SECTION -->
+      <section id="sec-dashboard" class="section active">
+        <!-- Crisis Mode Control -->
+        <div class="crisis-toggle" id="crisis-control" style="margin-bottom:1.5rem;">
+          <div style="flex:1">
+            <div style="font-weight:700;font-size:0.95rem;">&#9888; Crisis Mode Control</div>
+            <div style="font-size:0.82rem;color:var(--text-secondary);margin-top:0.25rem;">Enable to limit weekly bookings per resident during water shortages.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.75rem;">
+            <label style="font-size:0.82rem;color:var(--text-secondary)">Weekly Quota:</label>
+            <input type="number" id="crisis-quota" value="5" min="1" max="20" style="width:60px;padding:0.4rem;border-radius:0.4rem;border:1px solid var(--border);" />
+            <label class="toggle-switch" style="position:relative;">
+              <input type="checkbox" id="crisis-toggle" class="toggle-input" />
+              <span class="toggle-label"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="grid-4" style="margin-bottom:1.5rem;" id="admin-stats">
+          <div class="stat-card">
+            <div class="stat-icon">&#128230;</div>
+            <div class="stat-value" id="adm-total">—</div>
+            <div class="stat-label">Total Bookings</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">&#9203;</div>
+            <div class="stat-value" id="adm-pending">—</div>
+            <div class="stat-label">Pending</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">&#128667;</div>
+            <div class="stat-value" id="adm-today">—</div>
+            <div class="stat-label">Today's Deliveries</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">&#128101;</div>
+            <div class="stat-value" id="adm-residents">—</div>
+            <div class="stat-label">Active Residents</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">&#128200;</div>
+            <div class="stat-value" id="adm-revenue">—</div>
+            <div class="stat-label">Total Revenue</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">&#128667;</div>
+            <div class="stat-value" id="adm-drivers">—</div>
+            <div class="stat-label">Active Drivers</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">&#128172;</div>
+            <div class="stat-value" id="adm-grievances">—</div>
+            <div class="stat-label">Open Grievances</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">&#128451;</div>
+            <div class="stat-value" id="adm-approval">—</div>
+            <div class="stat-label">Pending Approvals</div>
+          </div>
+        </div>
+
+        <!-- Recent Bookings Table -->
+        <div class="card">
+          <div class="section-header" style="display:flex;align-items:center;justify-content:space-between;">
+            <h2 style="font-size:1.1rem;font-weight:700;">Recent Booking Requests</h2>
+            <button class="btn btn-outline btn-sm" onclick="loadAdminStats()">&#8635; Refresh</button>
+          </div>
+          <div class="table-wrapper" id="admin-recent-table">
+            <div class="empty-state"><div class="empty-icon">&#128230;</div><p>Loading bookings...</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ALL BOOKINGS SECTION -->
+      <section id="sec-bookings" class="section">
+        <div class="section-header">
+          <h2 style="font-size:1.2rem;font-weight:700;">All Bookings</h2>
+        </div>
+        <div class="filter-bar">
+          <select id="filter-status" onchange="loadAllBookings()">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="assigned">Assigned</option>
+            <option value="en_route">En Route</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <select id="filter-ward" onchange="loadAllBookings()">
+            <option value="">All Areas</option>
+            <option>Baluwatar</option>
+            <option>Lazimpat</option>
+            <option>Thamel</option>
+            <option>Baneshwor</option>
+            <option>Lalitpur — Pulchowk</option>
+            <option>Lalitpur — Patan</option>
+            <option>Bhaktapur</option>
+            <option>Koteshwor</option>
+            <option>Sinamangal</option>
+            <option>Boudha</option>
+            <option>Jorpati</option>
+            <option>Kapan</option>
+          </select>
+          <button class="btn btn-outline btn-sm" onclick="loadAllBookings()">&#8635; Refresh</button>
+        </div>
+        <div class="card">
+          <div class="table-wrapper" id="all-bookings-table">
+            <div class="empty-state"><div class="empty-icon">&#128230;</div><p>No bookings found</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- USERS SECTION -->
+      <section id="sec-users" class="section">
+        <div class="section-header">
+          <h2 style="font-size:1.2rem;font-weight:700;">Users</h2>
+        </div>
+        <div class="tabs">
+          <button class="tab active" onclick="switchUserTab('residents',this)">Residents</button>
+          <button class="tab" onclick="switchUserTab('pending',this)">Pending Drivers</button>
+          <button class="tab" onclick="switchUserTab('drivers',this)">Approved Drivers</button>
+        </div>
+        <div id="users-panel" class="tab-panel active">
+          <div class="card">
+            <div class="table-wrapper" id="users-table">
+              <div class="empty-state"><div class="empty-icon">&#128101;</div><p>Loading users...</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRIVERS SECTION -->
+      <section id="sec-drivers" class="section">
+        <div class="section-header">
+          <h2 style="font-size:1.2rem;font-weight:700;">Driver Management</h2>
+        </div>
+        <div class="card" id="driver-list-card">
+          <div class="empty-state"><div class="empty-icon">&#128667;</div><p>Loading drivers...</p></div>
+        </div>
+      </section>
+
+      <!-- GRIEVANCES SECTION -->
+      <section id="sec-grievances" class="section">
+        <div class="section-header">
+          <h2 style="font-size:1.2rem;font-weight:700;">Grievances</h2>
+        </div>
+        <div class="filter-bar">
+          <select id="grievance-filter" onchange="loadAdminGrievances()">
+            <option value="">All</option>
+            <option value="open">Open</option>
+            <option value="in_progress">In Progress</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </div>
+        <div class="card">
+          <div class="table-wrapper" id="admin-grievances-table">
+            <div class="empty-state"><div class="empty-icon">&#128172;</div><p>No grievances</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANALYTICS SECTION -->
+      <section id="sec-analytics" class="section">
+        <div class="section-header">
+          <h2 style="font-size:1.2rem;font-weight:700;">Analytics</h2>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">&#127758; Area-wise Demand</h3>
+            <div class="heatmap-grid" id="heatmap-grid">
+              <div class="empty-state"><div class="empty-icon">&#128202;</div><p>Loading...</p></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="font-size:1rem;font-weight:700;margin-bottom:1rem;">&#128200; Weekly Booking Trends</h3>
+            <div class="chart-container">
+              <canvas id="adminWeeklyChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="toast-container"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  if (!Auth.requireAuth('admin')) { }
+
+  document.querySelectorAll('.nav-item[data-section]').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(item.dataset.section);
+      if (target) target.classList.add('active');
+      if (item.dataset.section === 'sec-bookings') loadAllBookings();
+      if (item.dataset.section === 'sec-users') loadUsers('resident');
+      if (item.dataset.section === 'sec-drivers') loadDrivers();
+      if (item.dataset.section === 'sec-grievances') loadAdminGrievances();
+      if (item.dataset.section === 'sec-analytics') loadAnalytics();
+    });
+  });
+
+  let currentUserTab = 'residents';
+  function switchUserTab(type, el) {
+    currentUserTab = type;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    const role = type === 'residents' ? 'resident' : 'driver';
+    loadUsers(role, type === 'pending');
+  }
+
+  async function loadAdminStats() {
+    try {
+      const stats = await API.get('/admin/stats', true);
+      document.getElementById('adm-total').textContent = stats.totalBookings || 0;
+      document.getElementById('adm-pending').textContent = stats.pendingBookings || 0;
+      document.getElementById('adm-today').textContent = stats.deliveredBookings || 0;
+      document.getElementById('adm-residents').textContent = stats.totalResidents || 0;
+      document.getElementById('adm-revenue').textContent = formatCurrency(stats.totalRevenue || 0);
+      document.getElementById('adm-drivers').textContent = stats.activeDrivers || 0;
+      document.getElementById('adm-grievances').textContent = stats.openGrievances || 0;
+      document.getElementById('adm-approval').textContent = stats.pendingDriverApprovals || 0;
+
+      // Crisis mode
+      const config = await API.get('/admin/config', true);
+      const isCrisis = config.crisis_mode === 'true';
+      document.getElementById('crisis-toggle').checked = isCrisis;
+      document.getElementById('crisis-control').classList.toggle('active', isCrisis);
+      if (config.weekly_quota) document.getElementById('crisis-quota').value = config.weekly_quota;
+
+      loadRecentBookings();
+    } catch (e) { Toast.show(e.message, 'error'); }
+  }
+
+  async function loadRecentBookings() {
+    try {
+      const bookings = await API.get('/admin/bookings', true);
+      const recent = bookings.slice(0, 8);
+      const el = document.getElementById('admin-recent-table');
+      if (!recent.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128230;</div><p>No bookings yet</p></div>'; return; }
+      el.innerHTML = `<table>
+        <thead><tr><th>Invoice</th><th>Resident</th><th>Area</th><th>Qty</th><th>Status</th><th>Amount</th><th>Action</th></tr></thead>
+        <tbody>${recent.map(b => `
+          <tr>
+            <td style="font-weight:600;font-size:0.8rem;color:var(--ocean-primary)">${b.invoice_no || '—'}</td>
+            <td style="font-size:0.82rem">${b.resident_name || '—'}<br><span style="color:var(--text-muted)">${b.society || ''}</span></td>
+            <td style="font-size:0.82rem">${b.ward || '—'}</td>
+            <td>${b.quantity_kl} kL</td>
+            <td>${getStatusBadge(b.status)}</td>
+            <td>${formatCurrency(b.amount)}</td>
+            <td>
+              ${b.status === 'pending' && !b.driver_id ? `<button class="btn btn-primary btn-sm" onclick="assignDriver('${b.id}')">Assign</button>` : '<span style="color:var(--text-muted);font-size:0.78rem">—</span>'}
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    } catch (e) { }
+  }
+
+  async function loadAllBookings() {
+    try {
+      const status = document.getElementById('filter-status').value;
+      const ward = document.getElementById('filter-ward').value;
+      let url = '/admin/bookings?';
+      if (status) url += 'status=' + status + '&';
+      if (ward) url += 'ward=' + encodeURIComponent(ward) + '&';
+      const bookings = await API.get(url, true);
+      const el = document.getElementById('all-bookings-table');
+      if (!bookings.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128230;</div><p>No bookings found</p></div>'; return; }
+      el.innerHTML = `<table>
+        <thead><tr><th>Invoice</th><th>Resident</th><th>Area</th><th>Qty</th><th>Status</th><th>Driver</th><th>Amount</th><th>Action</th></tr></thead>
+        <tbody>${bookings.map(b => `
+          <tr>
+            <td style="font-weight:600;font-size:0.8rem;color:var(--ocean-primary)">${b.invoice_no || '—'}</td>
+            <td style="font-size:0.82rem">${b.resident_name || '—'}</td>
+            <td style="font-size:0.82rem">${b.ward || '—'}</td>
+            <td>${b.quantity_kl} kL</td>
+            <td>${getStatusBadge(b.status)}</td>
+            <td style="font-size:0.82rem">${b.driver_name || '<span style="color:var(--text-muted)">—</span>'}</td>
+            <td>${formatCurrency(b.amount)}</td>
+            <td>
+              ${b.status === 'pending' && !b.driver_id ? `<button class="btn btn-primary btn-sm" onclick="assignDriver('${b.id}')">Assign</button>` : '<span style="color:var(--text-muted);font-size:0.78rem">—</span>'}
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    } catch (e) { Toast.show(e.message, 'error'); }
+  }
+
+  async function assignDriver(bookingId) {
+    try {
+      const drivers = await API.get('/admin/drivers', true);
+      if (!drivers.length) { Toast.show('No available drivers', 'warning'); return; }
+      const driverNames = drivers.map((d, i) => `${i + 1}. ${d.name} (${d.vehicle_number})`).join('\n');
+      const choice = prompt(`Available drivers:\n${driverNames}\n\nEnter number:`);
+      if (!choice) return;
+      const idx = parseInt(choice) - 1;
+      if (idx < 0 || idx >= drivers.length) { Toast.show('Invalid selection', 'error'); return; }
+      await API.patch('/admin/bookings/' + bookingId + '/assign', { driver_id: drivers[idx].id }, true);
+      Toast.show('Driver assigned successfully', 'success');
+      loadAdminStats(); loadAllBookings();
+    } catch (e) { Toast.show(e.message, 'error'); }
+  }
+
+  async function loadUsers(role, pendingOnly) {
+    try {
+      let url = '/admin/users?role=' + role;
+      const users = await API.get(url, true);
+      const filtered = pendingOnly ? users.filter(u => !u.is_approved) : users;
+      const el = document.getElementById('users-table');
+      if (!filtered.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128101;</div><p>No users found</p></div>'; return; }
+      el.innerHTML = `<table>
+        <thead><tr><th>Name</th><th>Email</th><th>Area</th><th>Phone</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>${filtered.map(u => `
+          <tr>
+            <td style="font-weight:600;font-size:0.85rem">${u.name}</td>
+            <td style="font-size:0.82rem">${u.email}</td>
+            <td style="font-size:0.82rem">${u.ward || '—'}</td>
+            <td style="font-size:0.82rem">${u.phone || '—'}</td>
+            <td>${u.is_approved ? '<span class="badge badge-success">Approved</span>' : '<span class="badge badge-warning">Pending</span>'}</td>
+            <td>
+              ${!u.is_approved && u.role === 'driver' ? `<button class="btn btn-success btn-sm" onclick="approveDriver('${u.id}')">Approve</button>` : ''}
+              ${u.is_active ? `<button class="btn btn-danger btn-sm" onclick="toggleUser('${u.id}', false)">Deactivate</button>` : `<button class="btn btn-primary btn-sm" onclick="toggleUser('${u.id}', true)">Activate</button>`}
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    } catch (e) { Toast.show(e.message, 'error'); }
+  }
+
+  async function loadDrivers() {
+    try {
+      const drivers = await API.get('/admin/drivers', true);
+      const el = document.getElementById('driver-list-card');
+      if (!drivers.length) { el.innerHTML = '<div class="card"><div class="empty-state"><div class="empty-icon">&#128667;</div><p>No approved drivers</p></div></div>'; return; }
+      el.innerHTML = drivers.map(d => `
+        <div class="card" style="margin-bottom:0.75rem">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><div style="font-weight:700">${d.name}</div><div style="font-size:0.82rem;color:var(--text-secondary)">&#128663; ${d.vehicle_number || '—'} | &#128222; ${d.phone || '—'}</div></div>
+            <div style="font-size:0.82rem;color:var(--text-muted)">Capacity: ${d.vehicle_capacity_kl} kL</div>
+          </div>
+        </div>`).join('');
+    } catch (e) { }
+  }
+
+  async function approveDriver(userId) {
+    try {
+      await API.patch('/admin/users/' + userId + '/approve', {}, true);
+      Toast.show('Driver approved successfully', 'success');
+      loadUsers('driver', currentUserTab === 'pending');
+      loadAdminStats();
+    } catch (e) { Toast.show(e.message, 'error'); }
+  }
+
+  async function toggleUser(userId, activate) {
+    try {
+      await API.patch('/admin/users/' + userId + '/' + (activate ? 'activate' : 'deactivate'), {}, true);
+      Toast.show('User ' + (activate ? 'activated' : 'deactivated'), 'success');
+      loadUsers('resident');
+    } catch (e) { Toast.show(e.message, 'error'); }
+  }
+
+  async function loadAdminGrievances() {
+    try {
+      const status = document.getElementById('grievance-filter').value;
+      let url = '/admin/grievances';
+      if (status) url += '?status=' + status;
+      const grievances = await API.get(url, true);
+      const el = document.getElementById('admin-grievances-table');
+      if (!grievances.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128172;</div><p>No grievances found</p></div>'; return; }
+      el.innerHTML = `<table>
+        <thead><tr><th>Type</th><th>Resident</th><th>Description</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+        <tbody>${grievances.map(g => `
+          <tr>
+            <td style="font-size:0.82rem;font-weight:600">${g.type.replace('_', ' ')}</td>
+            <td style="font-size:0.82rem">${g.resident_name || '—'}<br><span style="color:var(--text-muted)">${g.resident_phone || ''}</span></td>
+            <td style="font-size:0.82rem;max-width:200px;overflow:hidden;text-overflow:ellipsis">${g.description}</td>
+            <td>${getStatusBadge(g.status)}</td>
+            <td style="font-size:0.78rem;color:var(--text-muted)">${formatDate(g.created_at)}</td>
+            <td>
+              ${g.status === 'open' ? `<button class="btn btn-primary btn-sm" onclick="updateGrievance('${g.id}','in_progress')">Start</button>` : ''}
+              ${g.status === 'in_progress' ? `<button class="btn btn-success btn-sm" onclick="updateGrievance('${g.id}','resolved')">Resolve</button>` : ''}
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    } catch (e) { Toast.show(e.message, 'error'); }
+  }
+
+  async function updateGrievance(id, status) {
+    try {
+      await API.patch('/admin/grievances/' + id, { status }, true);
+      Toast.show('Grievance updated', 'success');
+      loadAdminGrievances();
+      loadAdminStats();
+    } catch (e) { Toast.show(e.message, 'error'); }
+  }
+
+  async function loadAnalytics() {
+    try {
+      const heatmap = await API.get('/admin/heatmap', true);
+      const el = document.getElementById('heatmap-grid');
+      if (!heatmap.length) { el.innerHTML = '<div class="empty-state"><div class="empty-icon">&#128202;</div><p>No data yet</p></div>'; return; }
+      el.innerHTML = heatmap.map(h => `
+        <div class="heatmap-card">
+          <div class="ward-name">${h.ward || 'Unknown'}</div>
+          <div class="ward-stat">${h.total_bookings} bookings</div>
+          <div class="ward-stat">${h.total_kl || 0} kL total</div>
+          <div class="ward-stat">${h.pending || 0} pending</div>
+        </div>`).join('');
+
+      // Chart
+      const ctx = document.getElementById('adminWeeklyChart');
+      if (ctx && typeof Chart !== 'undefined') {
+        new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            datasets: [{
+              label: 'Bookings',
+              data: [8, 12, 6, 15, 10, 18, 14],
+              borderColor: '#0099ff',
+              backgroundColor: 'rgba(0, 153, 255, 0.1)',
+              fill: true,
+              tension: 0.4
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }
+        });
+      }
+    } catch (e) { }
+  }
+
+  // Crisis toggle
+  document.getElementById('crisis-toggle').addEventListener('change', async (e) => {
+    try {
+      const enabled = e.target.checked;
+      const quota = document.getElementById('crisis-quota').value;
+      await API.post('/admin/crisis-mode', { enabled, weekly_quota: parseInt(quota) }, true);
+      document.getElementById('crisis-control').classList.toggle('active', enabled);
+      Toast.show('Crisis mode ' + (enabled ? 'enabled' : 'disabled'), 'success');
+    } catch (err) { Toast.show(err.message, 'error'); }
+  });
+
+  loadAdminStats();
+</script>
+</body>
+</html>

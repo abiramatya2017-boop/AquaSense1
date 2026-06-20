@@ -1,0 +1,12 @@
+◇ injected env (5) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+Database initialised
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+
+=============================================
+  AquaSense Server Running
+  http://localhost:3000
+  Admin: admin@aquasense.com.np
+=============================================
+

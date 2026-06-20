@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AquaSense — Smart Water Tank Monitoring & Tanker Booking System | Kathmandu, Nepal</title>
+  <meta name="description" content="AquaSense is a smart digital platform for water tank monitoring and tanker booking in Kathmandu, Nepal. Monitor water levels, receive alerts, and book water tankers online."/>
+  <link rel="stylesheet" href="/css/style.css"/>
+  <style>
+    .landing-body { overflow-x: hidden; }
+
+    /* Hero Section */
+    .hero {
+      min-height: 100vh;
+      background: var(--gradient-hero);
+      display: flex; flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    /* Water wave effect */
+    .hero-wave {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 120px;
+      z-index: 2;
+    }
+    .hero-wave svg { width: 100%; height: 100%; }
+    .hero-nav {
+      position: relative; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.5rem 2.5rem;
+    }
+    .hero-brand {
+      display: flex; align-items: center; gap: 0.75rem;
+      font-size: 1.5rem; font-weight: 800; color: white;
+    }
+    .hero-brand .logo-icon {
+      width: 44px; height: 44px;
+      background: rgba(255,255,255,0.18);
+      border-radius: 0.75rem;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    .hero-brand .sub { font-size: 0.7rem; font-weight: 400; opacity: 0.7; display: block; }
+    .hero-nav-actions { display: flex; align-items: center; gap: 1rem; }
+    .hero-nav-actions a {
+      padding: 0.55rem 1.25rem;
+      border-radius: 0.6rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .hero-login { background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.3); }
+    .hero-login:hover { background: rgba(255,255,255,0.25); }
+    .hero-register { background: white; color: #004e92; }
+    .hero-register:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+
+    .hero-content {
+      flex: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      position: relative; z-index: 10;
+    }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: rgba(255,255,255,0.9);
+      padding: 0.4rem 1rem;
+      border-radius: 99px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.6s ease forwards;
+    }
+    .hero-title {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 900;
+      color: white;
+      line-height: 1.1;
+      margin-bottom: 1.25rem;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+    .hero-title span { color: #aef; }
+    .hero-desc {
+      font-size: 1.15rem;
+      color: rgba(255,255,255,0.85);
+      max-width: 620px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.7;
+      animation: fadeUp 0.6s 0.2s ease both;
+    }
+    .hero-cta {
+      display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+    .cta-primary {
+      background: white;
+      color: #004e92;
+      padding: 0.9rem 2.25rem;
+      border-radius: 0.85rem;
+      font-size: 1rem;
+      font-weight: 700;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+    .cta-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+    .cta-secondary {
+      background: rgba(255,255,255,0.15);
+      color: white;
+      border: 1.5px solid rgba(255,255,255,0.4);
+      padding: 0.9rem 2.25rem;
+      border-radius: 0.85rem;
+      font-size: 1rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    .cta-secondary:hover { background: rgba(255,255,255,0.25); }
+
+    .hero-stats {
+      display: flex; gap: 2.5rem; margin-top: 3rem;
+      animation: fadeUp 0.6s 0.4s ease both;
+    }
+    .hero-stat { text-align: center; }
+    .hero-stat .val { font-size: 1.75rem; font-weight: 800; color: white; }
+    .hero-stat .lbl { font-size: 0.78rem; color: rgba(255,255,255,0.65); font-weight: 500; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Sections */
+    .section-light { background: var(--bg-primary); padding: 5rem 2rem; }
+    .section-white { background: var(--bg-secondary); padding: 5rem 2rem; }
+    .section-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ocean-primary);
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 0.75rem;
+    }
+    .section-title {
+      font-size: clamp(1.8rem, 4vw, 2.5rem);
+      font-weight: 800;
+      text-align: center;
+      color: var(--text-primary);
+      margin-bottom: 0.75rem;
+    }
+    .section-desc {
+      text-align: center;
+      color: var(--text-secondary);
+      max-width: 580px;
+      margin: 0 auto 3rem;
+      font-size: 1rem;
+    }
+
+    /* Features Grid */
+    .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; max-width: 1100px; margin: 0 auto; }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .feature-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+    .feature-icon {
+      width: 48px; height: 48px;
+      border-radius: 0.75rem;
+      background: var(--gradient-card);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .feature-card h4 { font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-primary); }
+    .feature-card p { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6; }
+
+    /* How It Works */
+    .steps-grid { display: flex; gap: 2rem; justify-content: center; flex-wrap: wrap; max-width: 1000px; margin: 0 auto; }
+    .step-card {
+      flex: 1; min-width: 200px; max-width: 250px;
+      text-align: center;
+      padding: 2rem 1.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .step-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+    .step-num-circle {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: var(--gradient-aqua);
+      color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin: 0 auto 1rem;
+    }
+    .step-card h4 { font-size: 1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.4rem; }
+    .step-card p { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6; }
+    .step-connector {
+      position: absolute;
+      top: 28px;
+      right: -1.5rem;
+      width: 2rem;
+      height: 2px;
+      background: var(--border-strong);
+    }
+
+    /* Comparison Section */
+    .comparison-wrap { display: flex; gap: 2rem; justify-content: center; flex-wrap: wrap; max-width: 900px; margin: 0 auto; }
+    .comparison-card {
+      flex: 1; min-width: 280px;
+      padding: 2rem;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+    }
+    .comparison-card.traditional { background: var(--bg-card); }
+    .comparison-card.aquasense {
+      background: var(--gradient-hero);
+      color: white;
+      border: none;
+    }
+    .comparison-card h3 { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.25rem; }
+    .comparison-card.aquasense h3 { color: white; }
+    .comparison-card ul { list-style: none; }
+    .comparison-card li {
+      padding: 0.5rem 0;
+      font-size: 0.9rem;
+      display: flex; align-items: center; gap: 0.5rem;
+    }
+    .comparison-card.traditional li { color: var(--text-secondary); }
+    .comparison-card.traditional li::before { content: '\2717'; color: var(--danger); font-weight: 700; }
+    .comparison-card.aquasense li { color: rgba(255,255,255,0.9); }
+    .comparison-card.aquasense li::before { content: '\2713'; color: #7fdbf7; font-weight: 700; }
+
+    /* Tanker Pricing Cards */
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; max-width: 900px; margin: 0 auto; }
+    .pricing-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.75rem 1.5rem;
+      text-align: center;
+      transition: all 0.25s ease;
+      position: relative;
+    }
+    .pricing-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--ocean-primary);
+      box-shadow: var(--shadow-md);
+    }
+    .pricing-card.popular {
+      border-color: var(--ocean-primary);
+      box-shadow: 0 0 0 1px var(--ocean-primary), var(--shadow-md);
+    }
+    .popular-badge {
+      position: absolute;
+      top: -10px; left: 50%;
+      transform: translateX(-50%);
+      background: var(--gradient-aqua);
+      color: white;
+      padding: 0.25rem 0.85rem;
+      border-radius: 99px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .pricing-card .tanker-size { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.25rem; }
+    .pricing-card .tanker-price { font-size: 2rem; font-weight: 800; color: var(--ocean-primary); margin-bottom: 0.25rem; }
+    .pricing-card .tanker-price span { font-size: 0.85rem; font-weight: 400; color: var(--text-muted); }
+    .pricing-card .tanker-desc { font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 1.25rem; }
+
+    /* Payment Methods */
+    .payment-grid { display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; }
+    .payment-card {
+      width: 160px; height: 100px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 1rem;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.25s ease;
+      cursor: default;
+    }
+    .payment-card:hover { border-color: var(--ocean-primary); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    .payment-card .pay-icon { font-size: 2rem; }
+    .payment-card .pay-name { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+
+    /* Footer */
+    .site-footer {
+      background: var(--ocean-deep);
+      color: rgba(255,255,255,0.8);
+      padding: 3rem 2rem 2rem;
+    }
+    .footer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .footer-col h4 { color: white; font-size: 1rem; font-weight: 700; margin-bottom: 1rem; }
+    .footer-col p, .footer-col a { font-size: 0.85rem; color: rgba(255,255,255,0.7); line-height: 1.7; }
+    .footer-col a:hover { color: var(--aqua-pale); }
+    .footer-bottom {
+      text-align: center;
+      margin-top: 2rem;
+      padding-top: 2rem;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.5);
+    }
+
+    /* Dashboard Preview */
+    .dashboard-preview {
+      max-width: 900px;
+      margin: 0 auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+    .preview-header {
+      background: var(--gradient-aqua);
+      color: white;
+      padding: 1rem 1.5rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .preview-body { padding: 1.5rem; }
+    .preview-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .preview-stat {
+      text-align: center;
+      padding: 1rem;
+      background: var(--bg-primary);
+      border-radius: 0.65rem;
+    }
+    .preview-stat .val { font-size: 1.5rem; font-weight: 800; color: var(--ocean-primary); }
+    .preview-stat .lbl { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.25rem; }
+
+    /* Monitoring Preview Section */
+    .monitor-preview {
+      display: flex; gap: 2rem; align-items: center; flex-wrap: wrap;
+      max-width: 1100px; margin: 0 auto;
+    }
+    .monitor-text { flex: 1; min-width: 300px; }
+    .monitor-visual { flex: 0 0 220px; }
+
+    @media (max-width: 768px) {
+      .hero-nav { padding: 1rem; }
+      .hero-stats { gap: 1.5rem; }
+      .preview-stats { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid { flex-direction: column; align-items: center; }
+      .monitor-preview { flex-direction: column; text-align: center; }
+      .monitor-visual { flex: 0 0 auto; }
+    }
+  </style>
+</head>
+<body class="landing-body">
+
+<!-- Hero Section -->
+<section class="hero">
+  <nav class="hero-nav">
+    <div class="hero-brand">
+      <div class="logo-icon">&#128167;</div>
+      <div>
+        AquaSense
+        <span class="sub">Smart Water Management</span>
+      </div>
+    </div>
+    <div class="hero-nav-actions">
+      <div class="theme-toggle-wrapper">
+        <span style="font-size:0.85rem">&#9728;</span>
+        <div class="theme-toggle" data-theme-toggle aria-label="Toggle theme" role="button" tabindex="0"></div>
+        <span style="font-size:0.85rem">&#9790;</span>
+      </div>
+      <a href="/login.html" class="hero-login">Login</a>
+      <a href="/register.html" class="hero-register">Register</a>
+    </div>
+  </nav>
+
+  <div class="hero-content">
+    <div class="hero-eyebrow">&#127758; Kathmandu, Nepal</div>
+    <h1 class="hero-title">
+      Smart Water Tank<br/>Monitoring &<br/><span>Tanker Booking</span><br/>System
+    </h1>
+    <p class="hero-desc">
+      Monitor water levels in real-time, receive low-water alerts,
+      analyze consumption patterns, and book water tankers online —
+      all from a single platform designed for Nepal.
+    </p>
+    <div class="hero-cta">
+      <a href="/login.html?role=resident" class="cta-primary">&#128167; Monitor Tank</a>
+      <a href="/login.html?role=resident" class="cta-secondary">&#128451; Book Tanker</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="val">Real-Time</div><div class="lbl">Water Monitoring</div></div>
+      <div class="hero-stat"><div class="val">24/7</div><div class="lbl">Alert System</div></div>
+      <div class="hero-stat"><div class="val">100%</div><div class="lbl">Digital Booking</div></div>
+      <div class="hero-stat"><div class="val">Nepal</div><div class="lbl">Local Payments</div></div>
+    </div>
+  </div>
+
+  <!-- Water wave at bottom -->
+  <div class="hero-wave">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path fill="var(--bg-primary, #f5fbff)" d="M0,60 C360,120 720,0 1080,60 C1260,90 1380,80 1440,60 L1440,120 L0,120 Z"/>
+    </svg>
+  </div>
+</section>
+
+<!-- Water Monitoring Preview Section -->
+<section class="section-light">
+  <div class="container">
+    <div class="section-label">Water Tank Monitoring</div>
+    <h2 class="section-title">Track Your Water Level Live</h2>
+    <p class="section-desc">Simulated water monitoring shows real-time tank levels, consumption analytics, and low-water alerts.</p>
+
+    <div class="monitor-preview">
+      <div class="monitor-text">
+        <div class="dashboard-preview">
+          <div class="preview-header">
+            <span>&#127758; Kathmandu, Nepal — Tank Monitor</span>
+            <span style="font-size:0.78rem;opacity:0.8">Live</span>
+          </div>
+          <div class="preview-body">
+            <div class="preview-stats">
+              <div class="preview-stat">
+                <div class="val" id="preview-level">78%</div>
+                <div class="lbl">Water Level</div>
+              </div>
+              <div class="preview-stat">
+                <div class="val">10,000 L</div>
+                <div class="lbl">Tank Capacity</div>
+              </div>
+              <div class="preview-stat">
+                <div class="val" id="preview-volume">7,800 L</div>
+                <div class="lbl">Current Volume</div>
+              </div>
+              <div class="preview-stat">
+                <div class="val" id="preview-daily">450 L</div>
+                <div class="lbl">Daily Usage</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="monitor-visual">
+        <div class="tank-container">
+          <div class="tank-body">
+            <div class="tank-water" id="preview-tank-water" style="height:78%"></div>
+            <div class="tank-level-text" id="preview-tank-text">78%</div>
+          </div>
+          <div class="tank-marks">
+            <span>100%</span>
+            <span>50%</span>
+            <span>0%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features Section -->
+<section class="section-white">
+  <div class="container">
+    <div class="section-label">Platform Features</div>
+    <h2 class="section-title">Everything You Need</h2>
+    <p class="section-desc">Built for Nepali homes and businesses to manage water efficiently and reliably.</p>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">&#128167;</div>
+        <h4>Real-Time Water Monitoring</h4>
+        <p>Track your water tank level in real-time with accurate percentage readings and volume calculations.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">&#128202;</div>
+        <h4>Water Usage Analytics</h4>
+        <p>View weekly and monthly consumption charts to understand your water usage patterns.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">&#9888;</div>
+        <h4>Low Water Alerts</h4>
+        <p>Get automatic alerts when water levels drop below safe thresholds. Never run out unexpectedly.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">&#128451;</div>
+        <h4>Online Tanker Booking</h4>
+        <p>Book water tankers in just a few clicks. Auto-assigned to nearest available driver.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">&#128421;</div>
+        <h4>Booking History</h4>
+        <p>Complete record of all your tanker bookings with invoices, dates, and delivery status.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">&#128240;</div>
+        <h4>Usage Reports</h4>
+        <p>Generate detailed water usage reports for budgeting and conservation planning.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">&#128197;</div>
+        <h4>Delivery Scheduling</h4>
+        <p>Schedule tanker deliveries at your preferred date and time for maximum convenience.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">&#128179;</div>
+        <h4>Nepal-Friendly Payments</h4>
+        <p>Pay via eSewa, Khalti, or Cash on Delivery. Designed for Nepal's payment ecosystem.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="section-light">
+  <div class="container">
+    <div class="section-label">How It Works</div>
+    <h2 class="section-title">Four Simple Steps</h2>
+    <p class="section-desc">From monitoring to delivery — AquaSense makes water management effortless.</p>
+
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num-circle">1</div>
+        <h4>Monitor Water Level</h4>
+        <p>Check your tank's water level anytime from the dashboard. Real-time updates keep you informed.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num-circle">2</div>
+        <h4>Receive Alert</h4>
+        <p>Get notified when water runs low. Smart alerts based on your usage patterns and tank capacity.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num-circle">3</div>
+        <h4>Book Tanker</h4>
+        <p>Choose your tanker size, schedule delivery, and pay online using eSewa, Khalti, or cash.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num-circle">4</div>
+        <h4>Get Water Delivered</h4>
+        <p>Track your tanker in real-time. Verify delivery with OTP. Water delivered to your doorstep.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Tanker Pricing Section -->
+<section class="section-white">
+  <div class="container">
+    <div class="section-label">Tanker Options</div>
+    <h2 class="section-title">Transparent Pricing</h2>
+    <p class="section-desc">Choose the tanker size that fits your needs. All prices in Nepali Rupees (Rs.).</p>
+
+    <div class="pricing-grid">
+      <div class="pricing-card">
+        <div class="tanker-size">1,000 Liters</div>
+        <div class="tanker-price">Rs. 500</div>
+        <div class="tanker-desc">Small households / Emergency</div>
+        <a href="/login.html" class="btn btn-outline w-full">Book Now</a>
+      </div>
+      <div class="pricing-card">
+        <div class="tanker-size">2,000 Liters</div>
+        <div class="tanker-price">Rs. 1,000</div>
+        <div class="tanker-desc">Medium households</div>
+        <a href="/login.html" class="btn btn-outline w-full">Book Now</a>
+      </div>
+      <div class="pricing-card popular">
+        <div class="popular-badge">Popular</div>
+        <div class="tanker-size">5,000 Liters</div>
+        <div class="tanker-price">Rs. 2,000</div>
+        <div class="tanker-desc">Large households / Apartments</div>
+        <a href="/login.html" class="btn btn-primary w-full">Book Now</a>
+      </div>
+      <div class="pricing-card">
+        <div class="tanker-size">10,000 Liters</div>
+        <div class="tanker-price">Rs. 3,500</div>
+        <div class="tanker-desc">Buildings / Commercial</div>
+        <a href="/login.html" class="btn btn-outline w-full">Book Now</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Payment Methods Section -->
+<section class="section-light">
+  <div class="container">
+    <div class="section-label">Payment Options</div>
+    <h2 class="section-title">Pay Your Way</h2>
+    <p class="section-desc">Secure and convenient payment methods trusted across Nepal.</p>
+
+    <div class="payment-grid">
+      <div class="payment-card">
+        <div class="pay-icon">&#128241;</div>
+        <div class="pay-name">eSewa</div>
+      </div>
+      <div class="payment-card">
+        <div class="pay-icon">&#128242;</div>
+        <div class="pay-name">Khalti</div>
+      </div>
+      <div class="payment-card">
+        <div class="pay-icon">&#128181;</div>
+        <div class="pay-name">Cash on Delivery</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Comparison Section -->
+<section class="section-white">
+  <div class="container">
+    <div class="section-label">Why AquaSense</div>
+    <h2 class="section-title">Traditional vs AquaSense</h2>
+    <p class="section-desc">See how AquaSense transforms water management for Nepali households.</p>
+
+    <div class="comparison-wrap">
+      <div class="comparison-card traditional">
+        <h3>&#128221; Traditional System</h3>
+        <ul>
+          <li>Manual tank checking with sticks</li>
+          <li>Phone calls to book tankers</li>
+          <li>No usage tracking or analytics</li>
+          <li>No alerts — sudden water shortage</li>
+          <li>Cash only, no digital records</li>
+          <li>Unverified delivery amounts</li>
+        </ul>
+      </div>
+      <div class="comparison-card aquasense">
+        <h3>&#128167; AquaSense</h3>
+        <ul>
+          <li>Live digital water level monitoring</li>
+          <li>Online booking in under a minute</li>
+          <li>Weekly and monthly usage reports</li>
+          <li>Smart alerts at customizable thresholds</li>
+          <li>eSewa, Khalti & Cash on Delivery</li>
+          <li>OTP-verified delivery confirmation</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Role Selection Section -->
+<section class="section-light">
+  <div class="container">
+    <div class="section-label">Get Started</div>
+    <h2 class="section-title">Choose Your Portal</h2>
+    <p class="section-desc">AquaSense serves residents, tanker drivers, and system administrators.</p>
+
+    <div class="steps-grid">
+      <div class="step-card" style="cursor:pointer" onclick="window.location.href='/login.html?role=resident'">
+        <div class="step-num-circle" style="background:linear-gradient(135deg, #0099ff, #00c6ff)">&#127968;</div>
+        <h4>Resident / Household</h4>
+        <p>Monitor your tank, book tankers, track deliveries, and view usage history.</p>
+      </div>
+      <div class="step-card" style="cursor:pointer" onclick="window.location.href='/login.html?role=driver'">
+        <div class="step-num-circle" style="background:linear-gradient(135deg, #0bb57a, #08916a)">&#128667;</div>
+        <h4>Tanker Driver</h4>
+        <p>View assigned deliveries, navigate to locations, and confirm with OTP.</p>
+      </div>
+      <div class="step-card" style="cursor:pointer" onclick="window.location.href='/login.html?role=admin'">
+        <div class="step-num-circle" style="background:linear-gradient(135deg, #e8910f, #d97706)">&#127976;</div>
+        <h4>Administrator</h4>
+        <p>Manage bookings, approve drivers, view analytics, and handle grievances.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div class="footer-col">
+      <h4>&#128167; AquaSense</h4>
+      <p>Smart Water Tank Monitoring and Tanker Booking System for Nepal. Making water management digital, transparent, and efficient.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Quick Links</h4>
+      <p><a href="/login.html">Login</a></p>
+      <p><a href="/register.html">Register</a></p>
+      <p><a href="/login.html?role=resident">Resident Portal</a></p>
+      <p><a href="/login.html?role=driver">Driver Portal</a></p>
+    </div>
+    <div class="footer-col">
+      <h4>Contact</h4>
+      <p>&#127758; Kathmandu, Nepal</p>
+      <p>&#9993; support@aquasense.com.np</p>
+      <p>&#9742; +977-1-XXXXXXX</p>
+    </div>
+    <div class="footer-col">
+      <h4>Payment Partners</h4>
+      <p>eSewa</p>
+      <p>Khalti</p>
+      <p>Cash on Delivery</p>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>&copy; 2026 AquaSense — Smart Water Management System | Kathmandu, Nepal</p>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+<script src="/js/app.js"></script>
+<script>
+  // Simple preview animation for landing page
+  (function() {
+    let level = 78;
+    setInterval(() => {
+      level += (Math.random() - 0.55) * 0.3;
+      level = Math.max(10, Math.min(95, level));
+      const rounded = Math.round(level);
+      const waterEl = document.getElementById('preview-tank-water');
+      const textEl = document.getElementById('preview-tank-text');
+      const levelEl = document.getElementById('preview-level');
+      const volEl = document.getElementById('preview-volume');
+      
+      if (waterEl) waterEl.style.height = rounded + '%';
+      if (textEl) textEl.textContent = rounded + '%';
+      if (levelEl) levelEl.textContent = rounded + '%';
+      if (volEl) volEl.textContent = (10000 * rounded / 100).toLocaleString() + ' L';
+    }, 5000);
+  })();
+</script>
+</body>
+</html>
